@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Business Overview · MIS</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="monogram" aria-hidden="true"><i></i><i></i><i></i></span><span>MIS<small>Business management</small></span></a>
+    <nav aria-label="Dashboard sections">
+      <a href="#overview" class="active"><span aria-hidden="true">▦</span> Overview</a>
+      <a href="#records"><span aria-hidden="true">▤</span> Financial records</a>
+      <a href="#insights"><span aria-hidden="true">◇</span> Management insights</a>
+    </nav>
+    <div class="sidebar-foot">Records saved in this browser</div>
+  </aside>
+  <main id="overview">
+    <header class="heading">
+      <div><h1>Business overview</h1><p>Track revenue, costs and orders across your business.</p></div>
+      <div class="actions"><button id="export" disabled>Export CSV</button><button id="add" class="primary" disabled>+ Add record</button></div>
+    </header>
+    <section class="filters" aria-label="Report filters">
+      <label>Reporting month<select id="month"></select></label>
+      <label>Product category<select id="category"></select></label>
+      <button id="reset" class="quiet">Reset filters</button>
+      <span class="data-note">Includes simulated data · MYR</span>
+    </section>
+    <p id="status" role="status">Loading records…</p>
+    <section class="metrics" aria-label="Key performance indicators">
+      <article><h2>Total revenue</h2><strong id="revenue">—</strong><p>Gross sales</p></article>
+      <article><h2>Total expenses</h2><strong id="expenses">—</strong><p>Operating costs</p></article>
+      <article class="profit-card"><h2>Net profit</h2><strong id="profit">—</strong><p id="margin">Profit margin</p></article>
+      <article><h2>Total orders</h2><strong id="orders">—</strong><p id="aov">Average order value</p></article>
+    </section>
+    <div class="charts">
+      <section class="panel trend">
+        <h2>Financial performance</h2><p id="trend-period"></p>
+        <div class="legend"><span class="revenue-key">Revenue</span><span class="expense-key">Expenses</span><span class="profit-key">Profit</span></div>
+        <div id="trend" class="chart-scroll"></div>
+      </section>
+      <section class="panel"><h2>Revenue by category</h2><p>Share of gross sales</p><div id="category-chart"></div></section>
+    </div>
+    <div class="charts lower">
+      <section class="panel"><h2>Revenue vs expenses</h2><p>Compare totals for the selected records</p><div id="comparison"></div></section>
+      <section class="panel" id="insights"><h2>Management insights</h2><p>Calculated from the active filters</p><ul id="insight-list"></ul></section>
+    </div>
+    <section class="panel records" id="records">
+      <div class="table-title"><div><h2>Financial records</h2><p>Monthly totals by product category</p></div><span id="count"></span></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Financial records table">
+        <table><thead><tr><th>Month</th><th>Category</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Orders</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+    </section>
+  </main>
+  <dialog id="editor">
+    <form id="record-form">
+      <h2 id="editor-title">Add record</h2>
+      <p>Enter one monthly total per category.</p>
+      <div class="fields">
+        <label>Reporting month<input name="month" type="month" required min="1000-01" max="9999-12"></label>
+        <label>Category<input name="category" list="category-options" maxlength="60" required><datalist id="category-options"></datalist></label>
+        <label>Revenue (RM)<input name="revenue" type="number" min="0" max="9999999.99" step="0.01" required></label>
+        <label>Expenses (RM)<input name="expenses" type="number" min="0" max="9999999.99" step="0.01" required></label>
+        <label>Orders<input name="orders" type="number" min="0" max="999999999" step="1" required></label>
+      </div>
+      <p id="form-error" role="alert"></p>
+      <div class="actions"><button type="button" id="cancel">Cancel</button><button type="submit" class="primary" id="save">Save record</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
+
