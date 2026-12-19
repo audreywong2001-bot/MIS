@@ -50,3 +50,15 @@
 #help-question { flex: 1; min-width: 0; width: 100%; }
 main { padding-bottom: 76px; }
 
+
+.help-header-actions { display: flex; align-items: center; gap: 3px; }
+#help-history-toggle { background: transparent; color: white; border-color: #627291; }
+#help-history-toggle:hover { background: #243b65; }
+#help-history { padding: 12px; min-height: 0; overflow: auto; }
+#help-history h3 { font-size: 1rem; margin: 0 0 4px; }
+#help-history p, #help-save-status { font-size: .875rem; }
+#help-history-list { margin-top: 12px; }
+#help-history-list details { border-top: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
+#help-history-list summary { cursor: pointer; font-weight: 650; font-size: .875rem; }
+#help-history-list time { display: block; color: var(--muted); font-size: .75rem; margin: 5px 0; }
+#help-save-status { color: #a52c43; padding: 0 12px 6px; }

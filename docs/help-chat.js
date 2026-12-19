@@ -5,6 +5,13 @@ const form = document.getElementById('help-form');
 const input = document.getElementById('help-question');
 const messages = document.getElementById('help-messages');
 
+const historyKey = 'audreywong2001-bot/MIS/help-questions-v1';
+const historyToggle = document.getElementById('help-history-toggle');
+const historyPanel = document.getElementById('help-history');
+const historyList = document.getElementById('help-history-list');
+const saveStatus = document.getElementById('help-save-status');
+let pending = [];
+
 const topics = [
   {
     label: 'Filter records',
@@ -34,8 +41,12 @@ const topics = [
 function setOpen(open) {
   panel.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
-  if (open) input.focus();
-  else toggle.focus();
+  if (open) {
+    if (historyPanel.hidden) input.focus();
+    else document.getElementById('help-history-title').focus();
+  } else {
+    toggle.focus();
+  }
 }
 
 function appendMessage(text, speaker) {
@@ -47,17 +58,79 @@ function appendMessage(text, speaker) {
   messages.append(message);
 }
 
+function readQuestions() {
+  return JSON.parse(localStorage.getItem(historyKey) ?? '[]');
+}
+
+function saveQuestion(question, answer) {
+  pending.push({ question, answer, askedAt: new Date().toISOString() });
+  try {
+    localStorage.setItem(historyKey, JSON.stringify([...readQuestions(), ...pending]));
+    pending = [];
+  } catch {
+    // Keep unsaved questions available in this session and retry on the next question.
+  }
+  saveStatus.textContent = pending.length ? 'Browser storage is unavailable. Recent questions will last until you reload.' : '';
+  saveStatus.hidden = !pending.length;
+}
+
+function renderHistory() {
+  historyList.replaceChildren();
+  let saved;
+  try {
+    saved = readQuestions();
+  } catch {
+    saved = [];
+    const warning = document.createElement('p');
+    warning.textContent = 'Could not load questions from browser storage.';
+    historyList.append(warning);
+  }
+  const entries = [...saved, ...pending].reverse();
+  if (!entries.length && !historyList.childElementCount) {
+    const empty = document.createElement('p');
+    empty.textContent = 'No questions yet. Ask a question or choose a suggested topic in Help chat.';
+    historyList.append(empty);
+  }
+  for (const entry of entries) {
+    const item = document.createElement('details');
+    const question = document.createElement('summary');
+    question.textContent = entry.question;
+    const time = document.createElement('time');
+    time.dateTime = entry.askedAt;
+    time.textContent = new Date(entry.askedAt).toLocaleString();
+    const answer = document.createElement('p');
+    answer.textContent = entry.answer;
+    item.append(question, time, answer);
+    historyList.append(item);
+  }
+}
+
+function showHistory(show) {
+  historyPanel.hidden = !show;
+  historyToggle.setAttribute('aria-expanded', String(show));
+  historyToggle.textContent = show ? 'Back to chat' : 'Questions';
+  messages.hidden = show;
+  document.getElementById('help-topics').hidden = show;
+  form.hidden = show;
+  if (show) {
+    renderHistory();
+    document.getElementById('help-history-title').focus();
+  } else {
+    input.focus();
+  }
+}
+
 function ask(question, topic) {
+  const answer = topic?.answer ?? 'I can help you use the dashboard. Ask about filters, adding or editing records, exporting a CSV, how profit is calculated, or where records are saved.';
+  saveQuestion(question, answer);
   appendMessage(question, 'You');
-  appendMessage(
-    topic?.answer ?? 'I can help you use the dashboard. Ask about filters, adding or editing records, exporting a CSV, how profit is calculated, or where records are saved.',
-    'MIS Help',
-  );
+  appendMessage(answer, 'MIS Help');
   messages.scrollTop = messages.scrollHeight;
 }
 
 toggle.addEventListener('click', () => setOpen(panel.hidden));
 close.addEventListener('click', () => setOpen(false));
+historyToggle.addEventListener('click', () => showHistory(historyPanel.hidden));
 document.querySelector('.help-widget').addEventListener('keydown', event => {
   if (event.key === 'Escape' && !panel.hidden) setOpen(false);
 });
