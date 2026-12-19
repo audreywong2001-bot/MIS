@@ -68,3 +68,14 @@ main { padding-bottom: 76px; }
 .help-header { gap: 4px; padding-inline: 10px; }
 .help-header-actions button { padding-inline: 7px; }
 #help-save-status.help-confirmed { color: #24624e; }
+
+#help-ai-settings { padding: 7px 12px; background: #f1f5fa; }
+#help-ai-settings summary { cursor: pointer; font-size: .875rem; font-weight: 650; }
+#help-ai-key-form { margin-top: 8px; }
+#help-ai-key { width: 100%; }
+.help-ai-actions { display: flex; gap: 5px; flex-wrap: wrap; margin: 7px 0; }
+.help-ai-actions button { min-height: 32px; padding: 4px 8px; }
+#help-ai-key-form p, #help-ai-status { font-size: .8125rem; }
+#help-ai-status { padding: 5px 12px; color: #284d9e; }
+#help-form { flex-wrap: wrap; }
+#help-question { flex-basis: 120px; }

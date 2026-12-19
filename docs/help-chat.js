@@ -148,6 +148,7 @@ function showHistory(show) {
   messages.hidden = show;
   document.getElementById('help-topics').hidden = show;
   form.hidden = show;
+  aiSettings.hidden = show;
   if (show) {
     renderHistory();
     document.getElementById('help-history-title').focus();
@@ -320,6 +321,8 @@ async function ask(question, topic) {
 }
 
 function resetConversation() {
+  aiRequest?.abort();
+  showAIStatus('');
   pending = [];
   previousExchange = undefined;
   rememberedName = undefined;
@@ -344,6 +347,112 @@ function clearConversation() {
   resetConversation();
 }
 
+const aiSettings = document.getElementById('help-ai-settings');
+const aiStatus = document.getElementById('help-ai-status');
+const keyForm = document.getElementById('help-ai-key-form');
+const keyInput = document.getElementById('help-ai-key');
+const forgetKeyButton = document.getElementById('help-ai-forget');
+const askAIButton = document.getElementById('help-ai-ask');
+let deepseekKey = '';
+let aiRequest;
+
+function showAIStatus(text) {
+  aiStatus.textContent = text;
+  aiStatus.hidden = !text;
+}
+
+keyForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const key = keyInput.value.trim();
+  if (!/^sk-[A-Za-z0-9_-]{8,253}$/.test(key)) {
+    showAIStatus('Enter a DeepSeek API key in the password field.');
+    return;
+  }
+  aiRequest?.abort();
+  deepseekKey = key;
+  keyForm.reset();
+  aiSettings.open = false;
+  askAIButton.disabled = Boolean(aiRequest);
+  forgetKeyButton.disabled = false;
+  showAIStatus('DeepSeek key ready for this tab. Use Ask AI to send a question.');
+  input.focus();
+});
+
+forgetKeyButton.addEventListener('click', () => {
+  deepseekKey = '';
+  aiRequest?.abort();
+  keyForm.reset();
+  askAIButton.disabled = true;
+  forgetKeyButton.disabled = true;
+  showAIStatus('DeepSeek key forgotten.');
+  keyInput.focus();
+});
+
+async function askDeepSeek(question) {
+  if (!deepseekKey || aiRequest) return;
+  const controller = new AbortController();
+  aiRequest = controller;
+  askAIButton.disabled = true;
+  appendMessage(question, 'You');
+  messages.scrollTop = messages.scrollHeight;
+  showAIStatus('Waiting for DeepSeek…');
+  const timeout = setTimeout(() => controller.abort('timeout'), 45_000);
+  try {
+    let saved = [];
+    try { saved = readQuestions(); } catch { /* Chat still works if local history is unavailable. */ }
+    const history = [...saved, ...pending].slice(-6).flatMap(entry => [
+      { role: 'user', content: entry.question.slice(0, 1500) },
+      { role: 'assistant', content: entry.answer.slice(0, 1500) },
+    ]);
+    const response = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + deepseekKey },
+      body: JSON.stringify({
+        model: 'deepseek-flash',
+        thinking: { type: 'disabled' },
+        max_tokens: 1800,
+        messages: [
+          { role: 'system', content: 'Answer general questions and questions about MIS. Use the provided workbook sales totals for business figures. Do not invent figures or business causes. Use plain text.' },
+          ...history,
+          { role: 'user', content: JSON.stringify({ question, workbook_sales: workbookSales }) },
+        ],
+      }),
+    });
+    if (controller.signal.aborted) return;
+    if (!response.ok) {
+      const notices = {
+        401: 'DeepSeek rejected the key. Enter a valid DeepSeek API key.',
+        402: 'DeepSeek reported insufficient API balance.',
+        429: 'DeepSeek is rate limiting requests. Try again shortly.',
+      };
+      showAIStatus(notices[response.status] ?? 'DeepSeek could not answer. Try again shortly.');
+      return;
+    }
+    const result = await response.json();
+    if (controller.signal.aborted) return;
+    const answer = result.choices?.[0]?.message?.content?.trim();
+    if (!answer) {
+      showAIStatus('DeepSeek returned no answer. Try asking again.');
+      return;
+    }
+    saveQuestion(question, answer);
+    appendMessage(answer, 'MIS Help');
+    showAIStatus('');
+  } catch {
+    if (controller.signal.reason === 'timeout') showAIStatus('DeepSeek took too long. Try again.');
+    else if (!controller.signal.aborted) showAIStatus('This browser could not reach DeepSeek directly. Check your connection and try again.');
+  } finally {
+    clearTimeout(timeout);
+    aiRequest = undefined;
+    askAIButton.disabled = !deepseekKey;
+    messages.scrollTop = messages.scrollHeight;
+  }
+}
+
 restoreConversation();
 document.getElementById('help-clear').addEventListener('click', clearConversation);
 window.addEventListener('storage', event => {
@@ -360,8 +469,18 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   const question = input.value.trim();
   if (!question) return;
-  const priority = [topics[2], workbookTopic, dataTopic, topics[4], topics[1], topics[0], topics[3]];
-  ask(question, priority.find(topic => topic.match.test(question)));
+  if (/\bsk-[A-Za-z0-9_-]{8,}\b/.test(question)) {
+    showAIStatus('Enter your key in the DeepSeek key field instead of the conversation.');
+    input.value = '';
+    aiSettings.open = true;
+    keyInput.focus();
+    return;
+  }
+  if (event.submitter === askAIButton) askDeepSeek(question);
+  else {
+    const priority = [topics[2], workbookTopic, dataTopic, topics[4], topics[1], topics[0], topics[3]];
+    ask(question, priority.find(topic => topic.match.test(question)));
+  }
   input.value = '';
   input.focus();
 });

@@ -6,8 +6,8 @@
   <title>Business Overview · MIS</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
-  <link rel="stylesheet" href="./help-chat.css?v=7">
-  <script type="module" src="./help-chat.js?v=10"></script>
+  <link rel="stylesheet" href="./help-chat.css?v=11">
+  <script type="module" src="./help-chat.js?v=11"></script>
   <link rel="stylesheet" href="./annual-orders.css">
 </head>
 <body>
@@ -104,14 +104,27 @@
         <p>Questions are saved in this browser.</p>
         <div id="help-history-list"></div>
       </section>
+      <details id="help-ai-settings">
+        <summary>DeepSeek key</summary>
+        <form id="help-ai-key-form" autocomplete="off">
+          <label>DeepSeek API key<input id="help-ai-key" type="password" autocomplete="off" spellcheck="false" maxlength="256" required></label>
+          <div class="help-ai-actions">
+            <button type="submit">Use key for this tab</button>
+            <button type="button" id="help-ai-forget" disabled>Forget key</button>
+          </div>
+          <p>The key clears when you reload or close this tab. Ask AI sends your question, recent chat and workbook sales totals directly to DeepSeek.</p>
+        </form>
+      </details>
+      <p id="help-ai-status" role="status" hidden></p>
       <div id="help-messages" role="log" aria-label="Help conversation" tabindex="0">
         <p class="help-answer"><strong>MIS Help</strong>Ask me how to use the dashboard, or choose a topic below.</p>
       </div>
       <div id="help-topics" role="group" aria-label="Suggested topics"></div>
       <p id="help-save-status" role="status" hidden></p>
       <form id="help-form">
-        <input id="help-question" aria-label="Your question" placeholder="Ask about the dashboard" maxlength="240" required>
+        <input id="help-question" aria-label="Your question" placeholder="Ask about the dashboard" maxlength="2000" required>
         <button class="primary" type="submit">Send</button>
+        <button id="help-ai-ask" type="submit" disabled>Ask AI</button>
       </form>
     </section>
     <button id="help-toggle" class="primary" type="button" aria-expanded="false" aria-controls="help-chat">Help chat</button>
