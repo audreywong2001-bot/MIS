@@ -1,0 +1,52 @@
+.help-widget {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+.help-widget [hidden] { display: none; }
+#help-toggle { border-radius: 24px; padding-inline: 18px; box-shadow: 0 4px 18px #172b5840; }
+#help-chat {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 32px));
+  height: min(440px, calc(100dvh - 84px));
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 10px 35px #172b5840;
+}
+.help-header {
+  background: #101e35;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+}
+#help-close { background: transparent; color: white; border-color: transparent; font-size: 1.25rem; }
+#help-close:hover { background: #243b65; }
+#help-messages { flex: 1; min-height: 72px; overflow: auto; padding: 12px; }
+#help-messages p {
+  width: fit-content;
+  max-width: 92%;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+  color: var(--ink);
+  background: #f0f4fa;
+}
+#help-messages strong { display: block; font-size: .75rem; margin-bottom: 3px; }
+#help-messages .help-user-message { margin-left: auto; background: #e5edff; }
+#help-topics { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 8px; }
+#help-topics button { font-size: .8125rem; min-height: 32px; padding: 4px 8px; color: #284d9e; }
+#help-form { display: flex; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+#help-question { flex: 1; min-width: 0; width: 100%; }
+main { padding-bottom: 76px; }
+

@@ -6,6 +6,8 @@
   <title>Business Overview · MIS</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./help-chat.css">
+  <script type="module" src="./help-chat.js"></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -69,6 +71,23 @@
       <div class="actions"><button type="button" id="cancel">Cancel</button><button type="submit" class="primary" id="save">Save record</button></div>
     </form>
   </dialog>
+  <div class="help-widget">
+    <section id="help-chat" aria-labelledby="help-title" hidden>
+      <header class="help-header">
+        <h2 id="help-title">MIS Help</h2>
+        <button id="help-close" type="button" aria-label="Close help chat">×</button>
+      </header>
+      <div id="help-messages" role="log" aria-label="Help conversation" tabindex="0">
+        <p class="help-answer"><strong>MIS Help</strong>Ask me how to use the dashboard, or choose a topic below.</p>
+      </div>
+      <div id="help-topics" role="group" aria-label="Suggested topics"></div>
+      <form id="help-form">
+        <input id="help-question" aria-label="Your question" placeholder="Ask about the dashboard" maxlength="240" required>
+        <button class="primary" type="submit">Send</button>
+      </form>
+    </section>
+    <button id="help-toggle" class="primary" type="button" aria-expanded="false" aria-controls="help-chat">Help chat</button>
+  </div>
 </body>
 </html>
 
