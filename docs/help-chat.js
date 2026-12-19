@@ -242,6 +242,58 @@ function rememberedAnswer(question) {
   }
 }
 
+function asksAboutSalesChange(question) {
+  return /\b(?:sales|revenue)\b/i.test(question)
+    && /\b(?:why|low(?:er|est)?|high(?:er|est)?|declin\w*|fell|fall\w*|dropp?\w*|decreas\w*|increas\w*|growth|trend)\b/i.test(question);
+}
+
+function salesChangeAnswer(question, years, places) {
+  const allYears = ['2020', '2021', '2022', '2023'];
+  const requestedYear = question.match(/\b20\d{2}\b/g) ?? [];
+  if (requestedYear.some(year => !allYears.includes(year))) {
+    return 'The sales workbook covers 2020–2023. Choose a year in that range to compare its sales.';
+  }
+  const divisions = workbookSales.filter(row => row.Type === 'Division subtotal');
+  const districts = workbookSales.filter(row => row.Type === 'District');
+  const rows = places.length
+    ? districts.filter(row => places.includes(row.Division) || places.includes(row.District))
+    : workbookSales.filter(row => row.Type === 'Grand total');
+  const amount = (row, year) => Math.round(Number(row[year]) * 100);
+  const totals = Object.fromEntries(allYears.map(year => [
+    year, rows.reduce((total, row) => total + amount(row, year), 0),
+  ]));
+  const lowest = allYears.reduce((best, year) => totals[year] < totals[best] ? year : best);
+  const highest = allYears.reduce((best, year) => totals[year] > totals[best] ? year : best);
+  const selected = years.length ? [...years].sort().at(-1) : /\bhigh(?:er|est)?\b/i.test(question) ? highest : lowest;
+  const prior = years.length > 1 ? [...years].sort()[0] : allYears[allYears.indexOf(selected) - 1];
+  const fmt = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const show = cents => fmt.format(cents / 100);
+  const header = 'Workbook sales · ' + (places.length ? places.join(', ') : 'All divisions') + ' · 2020–2023';
+  const overview = allYears.map(year => year + ' ' + show(totals[year])).join(' · ');
+  const note = 'The workbook shows where sales changed. It does not contain enough information to establish the business cause.';
+  if (!prior) return [header, overview, selected + ' sales were ' + show(totals[selected]) + '.', note].join('\n\n');
+
+  const change = totals[selected] - totals[prior];
+  const percent = totals[prior] ? ' (' + (Math.abs(change) / totals[prior] * 100).toFixed(1) + '%)' : '';
+  const comparison = change
+    ? selected + ' sales were ' + show(totals[selected]) + ', ' + show(Math.abs(change))
+      + (change < 0 ? ' lower' : ' higher') + percent + ' than ' + prior + '.'
+    : selected + ' and ' + prior + ' both recorded ' + show(totals[selected]) + ' in sales.';
+  const contributors = (places.length ? rows : divisions)
+    .map(row => ({
+      label: row.District ? row.Division + ' · ' + row.District : row.Division,
+      delta: amount(row, selected) - amount(row, prior),
+    }))
+    .filter(item => change < 0 ? item.delta < 0 : item.delta > 0)
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+    .slice(0, 3);
+  const detail = contributors.length
+    ? (change < 0 ? 'Largest decreases' : 'Largest increases') + '\n' + contributors.map(item =>
+      item.label + ' · ' + (item.delta < 0 ? '−' : '+') + show(Math.abs(item.delta))).join('\n')
+    : '';
+  return [header, overview, comparison, detail, note].filter(Boolean).join('\n\n');
+}
+
 async function ask(question, topic) {
   let answer = topic?.answer ?? 'I can help you use the dashboard. Ask for workbook sales or demo data, or ask about filters, adding or editing records, exporting a CSV, how profit is calculated, or where records are saved.';
   appendMessage(question, 'You');
@@ -251,6 +303,8 @@ async function ask(question, topic) {
   const year = requestedYears.length === 1 ? requestedYears[0] : undefined;
   if (remembered !== undefined) {
     answer = remembered;
+  } else if (asksAboutSalesChange(question) && !/\bdemo\b|\bsimulated\b/i.test(question)) {
+    answer = salesChangeAnswer(question, requestedYears, places);
   } else if (topic === workbookTopic || (places.length && topic !== topics[2])) {
     answer = workbookAnswer(year, places);
   } else if (topic === dataTopic) {
