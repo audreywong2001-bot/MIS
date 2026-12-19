@@ -62,3 +62,5 @@ main { padding-bottom: 76px; }
 #help-history-list summary { cursor: pointer; font-weight: 650; font-size: .875rem; }
 #help-history-list time { display: block; color: var(--muted); font-size: .75rem; margin: 5px 0; }
 #help-save-status { color: #a52c43; padding: 0 12px 6px; }
+
+#help-messages p, #help-history-list details p { white-space: pre-wrap; }

@@ -1,3 +1,5 @@
+import { request } from './storage.js';
+
 const toggle = document.getElementById('help-toggle');
 const panel = document.getElementById('help-chat');
 const close = document.getElementById('help-close');
@@ -11,6 +13,11 @@ const historyPanel = document.getElementById('help-history');
 const historyList = document.getElementById('help-history-list');
 const saveStatus = document.getElementById('help-save-status');
 let pending = [];
+
+const dataTopic = {
+  label: 'Show data',
+  match: /\b(?:show|list|display|view|give|see|fetch)\b.*\b(?:data|records|figures|sales|revenue|expenses|profit|orders|numbers|transactions)\b|\b(?:actual|financial|business|sales)\s+data\b|^\s*(?:data|records|sales|revenue|expenses|profit|orders)\s*[?.!]*$|\b(?:how much|how many|what (?:is|was|are|were))\b.*\b(?:sales|revenue|expenses|profit|orders)\b/i,
+};
 
 const topics = [
   {
@@ -120,10 +127,47 @@ function showHistory(show) {
   }
 }
 
-function ask(question, topic) {
-  const answer = topic?.answer ?? 'I can help you use the dashboard. Ask about filters, adding or editing records, exporting a CSV, how profit is calculated, or where records are saved.';
-  saveQuestion(question, answer);
+const formatMoney = new Intl.NumberFormat('en-MY', { style: 'currency', currency: 'MYR', currencyDisplay: 'narrowSymbol' });
+const formatOrders = new Intl.NumberFormat('en-MY');
+const formatMonth = new Intl.DateTimeFormat('en-MY', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const money = cents => formatMoney.format(cents / 100);
+const monthLabel = month => formatMonth.format(new Date(month + '-01T00:00:00Z'));
+
+async function dataAnswer() {
+  const month = document.getElementById('month').value;
+  const category = document.getElementById('category').value;
+  const rows = (await request()).filter(row => (!month || row.month === month) && (!category || row.category === category));
+  rows.sort((a, b) => a.month.localeCompare(b.month) || a.category.localeCompare(b.category));
+  const scope = [month ? monthLabel(month) : 'All months', category || 'All categories'].join(' · ');
+  if (!rows.length) return scope + '\nNo financial records match the current filters.';
+
+  const totals = rows.reduce((total, row) => ({
+    revenue: total.revenue + row.revenue,
+    expenses: total.expenses + row.expenses,
+    orders: total.orders + row.orders,
+  }), { revenue: 0, expenses: 0, orders: 0 });
+
+  const figures = ({ revenue, expenses, orders }) =>
+    'Revenue ' + money(revenue) + ' · Expenses ' + money(expenses) +
+    ' · Profit ' + money(revenue - expenses) + ' · Orders ' + formatOrders.format(orders);
+  return [
+    scope,
+    rows.length + (rows.length === 1 ? ' record' : ' records') + '\n' + figures(totals),
+    ...rows.map(row => monthLabel(row.month) + ' · ' + row.category + '\n' + figures(row)),
+  ].join('\n\n');
+}
+
+async function ask(question, topic) {
+  let answer = topic?.answer ?? 'I can help you use the dashboard. Ask to show the data, or ask about filters, adding or editing records, exporting a CSV, how profit is calculated, or where records are saved.';
   appendMessage(question, 'You');
+  if (topic === dataTopic) {
+    try {
+      answer = await dataAnswer();
+    } catch {
+      answer = 'I could not read the financial records. Refresh the dashboard and try again.';
+    }
+  }
+  saveQuestion(question, answer);
   appendMessage(answer, 'MIS Help');
   messages.scrollTop = messages.scrollHeight;
 }
@@ -138,12 +182,12 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   const question = input.value.trim();
   if (!question) return;
-  const priority = [topics[2], topics[4], topics[1], topics[0], topics[3]];
+  const priority = [topics[2], dataTopic, topics[4], topics[1], topics[0], topics[3]];
   ask(question, priority.find(topic => topic.match.test(question)));
   input.value = '';
   input.focus();
 });
-for (const topic of topics.filter(topic => topic.label)) {
+for (const topic of [dataTopic, ...topics.filter(topic => topic.label)]) {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = topic.label;
