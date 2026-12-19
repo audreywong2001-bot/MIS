@@ -7,7 +7,7 @@
   justify-items: end;
   gap: 10px;
 }
-.help-widget [hidden] { display: none; }
+.help-widget [hidden] { display: none !important; }
 #help-toggle { border-radius: 24px; padding-inline: 18px; box-shadow: 0 4px 18px #172b5840; }
 #help-chat {
   display: flex;
