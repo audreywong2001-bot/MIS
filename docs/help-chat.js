@@ -1,4 +1,5 @@
 import { request } from './storage.js';
+import { workbookSales } from './workbook-sales.js';
 
 const toggle = document.getElementById('help-toggle');
 const panel = document.getElementById('help-chat');
@@ -14,8 +15,13 @@ const historyList = document.getElementById('help-history-list');
 const saveStatus = document.getElementById('help-save-status');
 let pending = [];
 
+const workbookTopic = {
+  label: 'Workbook sales',
+  match: /(?=.*\b(?:sales|revenue)\b)(?=.*\b(?:workbook|spreadsheet|annual|yearly|years?|divisions?|districts?|20(?:20|21|22|23)|kuching|sri aman|betong|bintulu|kapit|limbang|samarahan|serian)\b)/i,
+};
+
 const dataTopic = {
-  label: 'Show data',
+  label: 'Show demo data',
   match: /\b(?:show|list|display|view|give|see|fetch)\b.*\b(?:data|records|figures|sales|revenue|expenses|profit|orders|numbers|transactions)\b|\b(?:actual|financial|business|sales)\s+data\b|^\s*(?:data|records|sales|revenue|expenses|profit|orders)\s*[?.!]*$|\b(?:how much|how many|what (?:is|was|are|were))\b.*\b(?:sales|revenue|expenses|profit|orders)\b/i,
 };
 
@@ -157,12 +163,30 @@ async function dataAnswer() {
   ].join('\n\n');
 }
 
+function workbookAnswer() {
+  const salesFormat = new Intl.NumberFormat('en-MY', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const lines = workbookSales.map(row => {
+    const label = row.Type === 'District'
+      ? row.Division + ' · ' + row.District
+      : row.Type === 'Division subtotal' ? row.Division + ' subtotal' : 'Grand total';
+    const figures = ['2020', '2021', '2022', '2023', 'Total']
+      .map(period => period + ' ' + salesFormat.format(Number(row[period])));
+    return label + '\n' + figures.join(' · ');
+  });
+  return ['Workbook sales · New Sales Data, Raw Data sheet\nAll divisions and districts · 2020–2023', ...lines].join('\n\n');
+}
+
 async function ask(question, topic) {
-  let answer = topic?.answer ?? 'I can help you use the dashboard. Ask to show the data, or ask about filters, adding or editing records, exporting a CSV, how profit is calculated, or where records are saved.';
+  let answer = topic?.answer ?? 'I can help you use the dashboard. Ask for workbook sales or demo data, or ask about filters, adding or editing records, exporting a CSV, how profit is calculated, or where records are saved.';
   appendMessage(question, 'You');
-  if (topic === dataTopic) {
+  if (topic === workbookTopic) {
+    answer = workbookAnswer();
+  } else if (topic === dataTopic) {
     try {
-      answer = await dataAnswer();
+      answer = 'Simulated dashboard data · Jan–Jun 2026 sample records and any local edits\n\n' + await dataAnswer();
     } catch {
       answer = 'I could not read the financial records. Refresh the dashboard and try again.';
     }
@@ -182,12 +206,12 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   const question = input.value.trim();
   if (!question) return;
-  const priority = [topics[2], dataTopic, topics[4], topics[1], topics[0], topics[3]];
+  const priority = [topics[2], workbookTopic, dataTopic, topics[4], topics[1], topics[0], topics[3]];
   ask(question, priority.find(topic => topic.match.test(question)));
   input.value = '';
   input.focus();
 });
-for (const topic of [dataTopic, ...topics.filter(topic => topic.label)]) {
+for (const topic of [workbookTopic, dataTopic, ...topics.filter(topic => topic.label)]) {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = topic.label;
