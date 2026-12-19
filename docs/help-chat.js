@@ -14,6 +14,7 @@ const historyPanel = document.getElementById('help-history');
 const historyList = document.getElementById('help-history-list');
 const saveStatus = document.getElementById('help-save-status');
 let pending = [];
+let previousExchange;
 
 const workbookTopic = {
   label: 'Workbook sales',
@@ -55,7 +56,10 @@ function setOpen(open) {
   panel.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
   if (open) {
-    if (historyPanel.hidden) input.focus();
+    if (historyPanel.hidden) {
+      input.focus();
+      messages.scrollTop = messages.scrollHeight;
+    }
     else document.getElementById('help-history-title').focus();
   } else {
     toggle.focus();
@@ -75,8 +79,23 @@ function readQuestions() {
   return JSON.parse(localStorage.getItem(historyKey) ?? '[]');
 }
 
+function restoreConversation() {
+  try {
+    const saved = readQuestions();
+    for (const entry of saved) {
+      appendMessage(entry.question, 'You');
+      appendMessage(entry.answer, 'MIS Help');
+    }
+    previousExchange = saved.at(-1);
+  } catch {
+    saveStatus.textContent = 'Could not load the saved conversation from browser storage.';
+    saveStatus.hidden = false;
+  }
+}
+
 function saveQuestion(question, answer) {
-  pending.push({ question, answer, askedAt: new Date().toISOString() });
+  previousExchange = { question, answer, askedAt: new Date().toISOString() };
+  pending.push(previousExchange);
   try {
     localStorage.setItem(historyKey, JSON.stringify([...readQuestions(), ...pending]));
     pending = [];
@@ -163,7 +182,7 @@ async function dataAnswer() {
   ].join('\n\n');
 }
 
-function workbookAnswer() {
+function workbookAnswer(year) {
   const salesFormat = new Intl.NumberFormat('en-MY', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -172,17 +191,32 @@ function workbookAnswer() {
     const label = row.Type === 'District'
       ? row.Division + ' · ' + row.District
       : row.Type === 'Division subtotal' ? row.Division + ' subtotal' : 'Grand total';
-    const figures = ['2020', '2021', '2022', '2023', 'Total']
+    const figures = (year ? [year] : ['2020', '2021', '2022', '2023', 'Total'])
       .map(period => period + ' ' + salesFormat.format(Number(row[period])));
     return label + '\n' + figures.join(' · ');
   });
-  return ['Workbook sales · New Sales Data, Raw Data sheet\nAll divisions and districts · 2020–2023', ...lines].join('\n\n');
+  return ['Workbook sales · New Sales Data, Raw Data sheet\nAll divisions and districts · ' + (year ?? '2020–2023'), ...lines].join('\n\n');
+}
+
+function rememberedAnswer(question) {
+  if (/\bwhat did i (?:ask|say)(?: you)?(?: last| before| previously)?[?.!]*$/i.test(question)) {
+    return previousExchange ? 'Your previous question was: ' + previousExchange.question : 'You haven’t asked another question in this browser yet.';
+  }
+  if (/^\s*(?:please\s+)?(?:repeat(?: your)?(?: last| previous)? answer|repeat (?:that|it)|show (?:that|it) again)[?.!]*\s*$/i.test(question)) {
+    return previousExchange?.answer ?? 'There’s no previous answer saved in this browser yet.';
+  }
+  const year = question.match(/^\s*(?:(?:and|what about|how about|for)\s+)?(202[0-3])[?.!]*\s*$/i)?.[1];
+  const wasWorkbookSales = previousExchange?.answer.startsWith('Workbook sales ·');
+  if (year && wasWorkbookSales) return workbookAnswer(year);
 }
 
 async function ask(question, topic) {
   let answer = topic?.answer ?? 'I can help you use the dashboard. Ask for workbook sales or demo data, or ask about filters, adding or editing records, exporting a CSV, how profit is calculated, or where records are saved.';
   appendMessage(question, 'You');
-  if (topic === workbookTopic) {
+  const remembered = rememberedAnswer(question);
+  if (remembered !== undefined) {
+    answer = remembered;
+  } else if (topic === workbookTopic) {
     answer = workbookAnswer();
   } else if (topic === dataTopic) {
     try {
@@ -195,6 +229,8 @@ async function ask(question, topic) {
   appendMessage(answer, 'MIS Help');
   messages.scrollTop = messages.scrollHeight;
 }
+
+restoreConversation();
 
 toggle.addEventListener('click', () => setOpen(panel.hidden));
 close.addEventListener('click', () => setOpen(false));
