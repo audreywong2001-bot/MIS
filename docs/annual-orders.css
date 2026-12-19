@@ -1,0 +1,2 @@
+.annual-orders-table :is(th, td):nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+.annual-orders-table :is(tfoot td, tfoot th) { font-weight: 700; background: #f1f5fa; }
