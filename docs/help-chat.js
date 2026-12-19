@@ -186,12 +186,22 @@ async function dataAnswer() {
   ].join('\n\n');
 }
 
-function workbookAnswer(year) {
+const workbookPlaces = [...new Set(workbookSales.flatMap(row => [row.Division, row.District]).filter(Boolean))];
+
+function mentionedPlaces(question) {
+  const words = ' ' + question.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+  return workbookPlaces.filter(place => words.includes(' ' + place.toLowerCase() + ' '));
+}
+
+function workbookAnswer(year, places = []) {
   const salesFormat = new Intl.NumberFormat('en-MY', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  const lines = workbookSales.map(row => {
+  const rows = places.length
+    ? workbookSales.filter(row => places.includes(row.Division) || places.includes(row.District))
+    : workbookSales;
+  const lines = rows.map(row => {
     const label = row.Type === 'District'
       ? row.Division + ' · ' + row.District
       : row.Type === 'Division subtotal' ? row.Division + ' subtotal' : 'Grand total';
@@ -199,7 +209,8 @@ function workbookAnswer(year) {
       .map(period => period + ' ' + salesFormat.format(Number(row[period])));
     return label + '\n' + figures.join(' · ');
   });
-  return ['Workbook sales · New Sales Data, Raw Data sheet\nAll divisions and districts · ' + (year ?? '2020–2023'), ...lines].join('\n\n');
+  const scope = places.length ? places.join(', ') : 'All divisions and districts';
+  return ['Workbook sales · New Sales Data, Raw Data sheet\n' + scope + ' · ' + (year ?? '2020–2023'), ...lines].join('\n\n');
 }
 
 function nameFromStatement(text) {
@@ -225,17 +236,23 @@ function rememberedAnswer(question) {
   }
   const year = question.match(/^\s*(?:(?:and|what about|how about|for)\s+)?(202[0-3])[?.!]*\s*$/i)?.[1];
   const wasWorkbookSales = previousExchange?.answer.startsWith('Workbook sales ·');
-  if (year && wasWorkbookSales) return workbookAnswer(year);
+  if (year && wasWorkbookSales) {
+    const previousScope = previousExchange.answer.split('\n')[1]?.split(' · ')[0] ?? '';
+    return workbookAnswer(year, mentionedPlaces(previousScope));
+  }
 }
 
 async function ask(question, topic) {
   let answer = topic?.answer ?? 'I can help you use the dashboard. Ask for workbook sales or demo data, or ask about filters, adding or editing records, exporting a CSV, how profit is calculated, or where records are saved.';
   appendMessage(question, 'You');
   const remembered = rememberedAnswer(question);
+  const places = mentionedPlaces(question);
+  const requestedYears = [...new Set(question.match(/\b202[0-3]\b/g) ?? [])];
+  const year = requestedYears.length === 1 ? requestedYears[0] : undefined;
   if (remembered !== undefined) {
     answer = remembered;
-  } else if (topic === workbookTopic) {
-    answer = workbookAnswer();
+  } else if (topic === workbookTopic || (places.length && topic !== topics[2])) {
+    answer = workbookAnswer(year, places);
   } else if (topic === dataTopic) {
     try {
       answer = 'Simulated dashboard data · Jan–Jun 2026 sample records and any local edits\n\n' + await dataAnswer();
