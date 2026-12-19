@@ -468,7 +468,7 @@ document.querySelector('.help-widget').addEventListener('keydown', event => {
 form.addEventListener('submit', event => {
   event.preventDefault();
   const question = input.value.trim();
-  if (!question) return;
+  if (!question || askAIButton.disabled) return;
   if (/\bsk-[A-Za-z0-9_-]{8,}\b/.test(question)) {
     showAIStatus('Enter your key in the DeepSeek key field instead of the conversation.');
     input.value = '';
@@ -476,11 +476,7 @@ form.addEventListener('submit', event => {
     keyInput.focus();
     return;
   }
-  if (event.submitter === askAIButton) askDeepSeek(question);
-  else {
-    const priority = [topics[2], workbookTopic, dataTopic, topics[4], topics[1], topics[0], topics[3]];
-    ask(question, priority.find(topic => topic.match.test(question)));
-  }
+  askDeepSeek(question);
   input.value = '';
   input.focus();
 });

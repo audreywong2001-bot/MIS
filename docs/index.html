@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
   <link rel="stylesheet" href="./help-chat.css?v=11">
-  <script type="module" src="./help-chat.js?v=11"></script>
+  <script type="module" src="./help-chat.js?v=12"></script>
   <link rel="stylesheet" href="./annual-orders.css">
 </head>
 <body>
@@ -123,8 +123,7 @@
       <p id="help-save-status" role="status" hidden></p>
       <form id="help-form">
         <input id="help-question" aria-label="Your question" placeholder="Ask about the dashboard" maxlength="2000" required>
-        <button class="primary" type="submit">Send</button>
-        <button id="help-ai-ask" type="submit" disabled>Ask AI</button>
+        <button class="primary" id="help-ai-ask" type="submit" disabled>Ask AI</button>
       </form>
     </section>
     <button id="help-toggle" class="primary" type="button" aria-expanded="false" aria-controls="help-chat">Help chat</button>
