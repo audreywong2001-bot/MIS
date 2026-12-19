@@ -15,6 +15,7 @@ const historyList = document.getElementById('help-history-list');
 const saveStatus = document.getElementById('help-save-status');
 let pending = [];
 let previousExchange;
+const welcome = messages.firstElementChild.cloneNode(true);
 
 const workbookTopic = {
   label: 'Workbook sales',
@@ -102,6 +103,7 @@ function saveQuestion(question, answer) {
   } catch {
     // Keep unsaved questions available in this session and retry on the next question.
   }
+  saveStatus.classList.remove('help-confirmed');
   saveStatus.textContent = pending.length ? 'Browser storage is unavailable. Recent questions will last until you reload.' : '';
   saveStatus.hidden = !pending.length;
 }
@@ -230,7 +232,35 @@ async function ask(question, topic) {
   messages.scrollTop = messages.scrollHeight;
 }
 
+function resetConversation() {
+  pending = [];
+  previousExchange = undefined;
+  messages.replaceChildren(welcome.cloneNode(true));
+  messages.scrollTop = 0;
+  renderHistory();
+  saveStatus.textContent = 'Chat history cleared.';
+  saveStatus.classList.add('help-confirmed');
+  saveStatus.hidden = false;
+}
+
+function clearConversation() {
+  if (!window.confirm('Clear all saved questions and answers from this browser?')) return;
+  try {
+    localStorage.removeItem(historyKey);
+  } catch {
+    saveStatus.classList.remove('help-confirmed');
+    saveStatus.textContent = 'Could not clear chat history. Please try again.';
+    saveStatus.hidden = false;
+    return;
+  }
+  resetConversation();
+}
+
 restoreConversation();
+document.getElementById('help-clear').addEventListener('click', clearConversation);
+window.addEventListener('storage', event => {
+  if (event.key === historyKey && event.newValue === null) resetConversation();
+});
 
 toggle.addEventListener('click', () => setOpen(panel.hidden));
 close.addEventListener('click', () => setOpen(false));

@@ -52,8 +52,8 @@ main { padding-bottom: 76px; }
 
 
 .help-header-actions { display: flex; align-items: center; gap: 3px; }
-#help-history-toggle { background: transparent; color: white; border-color: #627291; }
-#help-history-toggle:hover { background: #243b65; }
+#help-history-toggle, #help-clear { background: transparent; color: white; border-color: #627291; }
+#help-history-toggle:hover, #help-clear:hover { background: #243b65; }
 #help-history { padding: 12px; min-height: 0; overflow: auto; }
 #help-history h3 { font-size: 1rem; margin: 0 0 4px; }
 #help-history p, #help-save-status { font-size: .875rem; }
@@ -64,3 +64,7 @@ main { padding-bottom: 76px; }
 #help-save-status { color: #a52c43; padding: 0 12px 6px; }
 
 #help-messages p, #help-history-list details p { white-space: pre-wrap; }
+
+.help-header { gap: 4px; padding-inline: 10px; }
+.help-header-actions button { padding-inline: 7px; }
+#help-save-status.help-confirmed { color: #24624e; }
