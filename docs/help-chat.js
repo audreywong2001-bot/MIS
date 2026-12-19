@@ -15,6 +15,7 @@ const historyList = document.getElementById('help-history-list');
 const saveStatus = document.getElementById('help-save-status');
 let pending = [];
 let previousExchange;
+let rememberedName;
 const welcome = messages.firstElementChild.cloneNode(true);
 
 const workbookTopic = {
@@ -84,6 +85,7 @@ function restoreConversation() {
   try {
     const saved = readQuestions();
     for (const entry of saved) {
+      rememberedName = nameFromStatement(entry.question) ?? rememberedName;
       appendMessage(entry.question, 'You');
       appendMessage(entry.answer, 'MIS Help');
     }
@@ -200,7 +202,21 @@ function workbookAnswer(year) {
   return ['Workbook sales · New Sales Data, Raw Data sheet\nAll divisions and districts · ' + (year ?? '2020–2023'), ...lines].join('\n\n');
 }
 
+function nameFromStatement(text) {
+  return text.match(/^\s*(?:my name is|please call me|call me)\s+([\p{L}\p{M}][\p{L}\p{M} .’'-]{0,78}?)[.!]?\s*$/iu)?.[1]?.trim();
+}
+
 function rememberedAnswer(question) {
+  const newName = nameFromStatement(question);
+  if (newName) {
+    rememberedName = newName;
+    return 'I’ll remember your name as ' + rememberedName + ' in this browser.';
+  }
+  if (/^\s*(?:(?:what(?:['’]s| is)|do you (?:know|remember)) my name|who am i)[?.!]*\s*$/i.test(question)) {
+    return rememberedName
+      ? 'You told me your name is ' + rememberedName + '.'
+      : 'You haven’t told me your name yet. Type “My name is” followed by your name, and I’ll remember it here.';
+  }
   if (/\bwhat did i (?:ask|say)(?: you)?(?: last| before| previously)?[?.!]*$/i.test(question)) {
     return previousExchange ? 'Your previous question was: ' + previousExchange.question : 'You haven’t asked another question in this browser yet.';
   }
@@ -235,6 +251,7 @@ async function ask(question, topic) {
 function resetConversation() {
   pending = [];
   previousExchange = undefined;
+  rememberedName = undefined;
   messages.replaceChildren(welcome.cloneNode(true));
   messages.scrollTop = 0;
   renderHistory();
